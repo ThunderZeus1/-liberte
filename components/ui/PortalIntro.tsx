@@ -41,8 +41,9 @@ export function PortalIntro() {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (seen || reduceMotion) {
+      // No setPhase here: .portal-skip (set by PORTAL_SKIP_SCRIPT) already
+      // hides #portal-intro via CSS, so React doesn't need to touch state.
       sessionStorage.setItem(STORAGE_KEY, "1");
-      setPhase("done");
       return;
     }
 

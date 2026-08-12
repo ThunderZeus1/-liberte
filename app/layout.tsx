@@ -75,6 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${fraunces.variable} ${plusJakarta.variable} ${archivoBlack.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col bg-paper text-ink font-sans">
         <script dangerouslySetInnerHTML={{ __html: PORTAL_SKIP_SCRIPT }} />
