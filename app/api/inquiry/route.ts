@@ -12,9 +12,31 @@ type InquiryPayload = {
   travelers?: string;
   travelType?: string;
   message?: string;
+  // Honeypot — a real visitor never sees or fills this field (hidden via CSS).
+  // Bots that blindly fill every form field trip it, so we can silently drop the submission.
+  company?: string;
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const FIELD_MAX_LENGTHS: Record<keyof Omit<InquiryPayload, "message" | "company">, number> = {
+  name: 200,
+  phone: 40,
+  email: 200,
+  destination: 200,
+  departureDate: 40,
+  returnDate: 40,
+  travelers: 20,
+  travelType: 40,
+};
+
+/** Returns the trimmed string if `value` is a string within `maxLength`, otherwise `undefined`. */
+function asBoundedString(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > maxLength) return undefined;
+  return trimmed;
+}
 
 const INQUIRY_TO_EMAIL = process.env.INQUIRY_TO_EMAIL || siteConfig.email;
 // Must be an address on a domain verified in Resend (or "onboarding@resend.dev" for testing).
@@ -71,17 +93,36 @@ function buildEmailHtml(payload: InquiryPayload) {
  * without a key, inquiries are still accepted and logged, just not emailed.
  */
 export async function POST(request: Request) {
-  let payload: InquiryPayload;
+  let raw: unknown;
 
   try {
-    payload = await request.json();
+    raw = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { name, phone, email, destination, message } = payload;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
 
-  if (!name?.trim() || !phone?.trim() || !email?.trim() || !destination?.trim()) {
+  // Honeypot tripped — pretend success so bots don't learn to leave it blank.
+  if (asBoundedString((raw as InquiryPayload).company, 200)) {
+    return NextResponse.json({ success: true });
+  }
+
+  const payload: InquiryPayload = {};
+  for (const [key, maxLength] of Object.entries(FIELD_MAX_LENGTHS)) {
+    payload[key as keyof typeof FIELD_MAX_LENGTHS] = asBoundedString(
+      (raw as Record<string, unknown>)[key],
+      maxLength
+    );
+  }
+  const rawMessage = (raw as Record<string, unknown>).message;
+  const message = typeof rawMessage === "string" ? rawMessage.trim().slice(0, 500) : undefined;
+
+  const { name, phone, email, destination } = payload;
+
+  if (!name || !phone || !email || !destination) {
     return NextResponse.json(
       { error: "Name, phone, email, and destination are required." },
       { status: 400 }
@@ -94,7 +135,7 @@ export async function POST(request: Request) {
 
   console.info("[inquiry]", {
     ...payload,
-    message: message?.slice(0, 500),
+    message,
     receivedAt: new Date().toISOString(),
   });
 
@@ -105,7 +146,7 @@ export async function POST(request: Request) {
         to: INQUIRY_TO_EMAIL,
         replyTo: email,
         subject: `New inquiry from ${name} — ${destination}`,
-        html: buildEmailHtml(payload),
+        html: buildEmailHtml({ ...payload, message }),
       });
     } catch (err) {
       console.error("[inquiry] Failed to send email via Resend:", err);

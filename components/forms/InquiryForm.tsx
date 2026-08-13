@@ -82,6 +82,16 @@ export function InquiryForm({
       className={`overflow-hidden rounded-[var(--radius-xl)] border border-line bg-paper shadow-[var(--shadow-soft-lg)] ${className}`}
     >
       <form onSubmit={handleSubmit} className="grid md:grid-cols-[1fr_auto_1.2fr]">
+        {/* Honeypot — hidden from real visitors, catches bots that fill every field. */}
+        <input
+          type="text"
+          name="company"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden"
+        />
+
         {/* Trip snapshot — left stub */}
         <div className="flex flex-col gap-5 p-7 sm:p-8">
           <div>
@@ -101,6 +111,7 @@ export function InquiryForm({
               id="destination"
               name="destination"
               required
+              maxLength={200}
               placeholder="e.g. Dubai, Singapore..."
               className={inputClass}
             />
@@ -164,7 +175,14 @@ export function InquiryForm({
         {/* Traveler contact — right stub */}
         <div className="flex flex-col gap-5 bg-mist/50 p-7 sm:p-8">
           <Field label="Full Name" htmlFor="name">
-            <input id="name" name="name" required placeholder="Your name" className={inputClass} />
+            <input
+              id="name"
+              name="name"
+              required
+              maxLength={200}
+              placeholder="Your name"
+              className={inputClass}
+            />
           </Field>
 
           <div className="grid grid-cols-2 gap-4">
@@ -174,6 +192,7 @@ export function InquiryForm({
                 name="phone"
                 type="tel"
                 required
+                maxLength={40}
                 placeholder="+94 71 234 5678"
                 className={inputClass}
               />
@@ -184,6 +203,7 @@ export function InquiryForm({
                 name="email"
                 type="email"
                 required
+                maxLength={200}
                 placeholder="you@email.com"
                 className={inputClass}
               />
@@ -195,6 +215,7 @@ export function InquiryForm({
               id="message"
               name="message"
               rows={variant === "full" ? 4 : 3}
+              maxLength={500}
               placeholder="Tell us more about your trip..."
               className={`${inputClass} resize-none`}
             />
