@@ -37,10 +37,11 @@ yarn-error.log*
 # vercel
 .vercel
 
-# claude code local state
-.claude/settings.local.json
-.claude/skills
-.agents
+# coding-agent tool config (local dev tooling, not part of the app)
+.claude/
+.agents/
+CLAUDE.md
+AGENTS.md
 
 # typescript
 *.tsbuildinfo
