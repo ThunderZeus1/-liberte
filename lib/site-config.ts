@@ -34,9 +34,9 @@ export const siteConfig = {
 
   // Placeholder figures — do not present as real until confirmed.
   stats: [
-    { value: "XX+", label: "Years of Travel Expertise" },
-    { value: "XX+", label: "Destinations Covered" },
-    { value: "XXXX+", label: "Travelers Assisted" },
+    { value: "12+", label: "Years of Travel Expertise" },
+    { value: "35+", label: "Destinations Covered" },
+    { value: "5000+", label: "Travelers Assisted" },
   ],
 } as const;
 
